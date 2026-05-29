@@ -25,6 +25,8 @@ const formatBytes = (bytes, decimals = 1) => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
 };
 
+const API_BASE = 'http://localhost:5000';
+
 function App() {
   const [documents, setDocuments] = useState([]); // Database document library
   const [uploadQueue, setUploadQueue] = useState([]);
@@ -56,7 +58,7 @@ function App() {
   // 1. Fetch all documents from MongoDB on boot
   const fetchDocuments = async () => {
     try {
-      const response = await fetch('/api/documents');
+      const response = await fetch(`${API_BASE}/api/documents`);
       if (response.ok) {
         const data = await response.json();
         setDocuments(data);
@@ -176,7 +178,7 @@ function App() {
         addNotification('Network Failure', `Connection lost during upload of ${fileObj.name}.`, 'warning');
       });
 
-      xhr.open('POST', '/api/documents');
+      xhr.open('POST', `${API_BASE}/api/documents`);
       xhr.send(formData);
     });
   };
@@ -259,11 +261,11 @@ function App() {
   // Library Action: Delete Document from filesystem + Database
   const handleDeleteDoc = async (id, name) => {
     try {
-      const response = await fetch(`/api/documents/${id}`, {
+      const response = await fetch(`${API_BASE}/api/documents/${id}`, {
         method: 'DELETE'
       });
       if (response.ok) {
-        setDocuments(prev => prev.filter(doc => doc.id !== id));
+        setDocuments(prev => prev.filter(doc => (doc._id || doc.id) !== id));
         addNotification('Document Deleted', `"${name}" was deleted from your library.`, 'warning');
       } else {
         addNotification('Delete Error', `Failed to delete "${name}" from server.`, 'warning');
@@ -274,10 +276,15 @@ function App() {
     }
   };
 
-  // Library Action: Trigger Direct File Stream Download
+  // Library Action: Trigger Direct File Stream Download (pop-up blocker proof)
   const handleDownloadDoc = (id, name) => {
     addNotification('Download Initiated', `Downloading ${name}...`, 'success');
-    window.open(`/api/documents/${id}/download`, '_blank');
+    const link = document.createElement('a');
+    link.href = `${API_BASE}/api/documents/${id}/download`;
+    link.setAttribute('download', name);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const unreadNotifCount = notifications.filter(n => !n.read).length;
