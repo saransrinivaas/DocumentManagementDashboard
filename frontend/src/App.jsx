@@ -12,7 +12,8 @@ import {
   Trash2, 
   Search, 
   Filter, 
-  Clock 
+  Clock,
+  Inbox 
 } from 'lucide-react';
 
 // Utility function to format file sizes
@@ -447,25 +448,25 @@ function App() {
               onChange={(e) => handleFiles(e.target.files)}
             />
             
-            <div className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center transition-all bg-slate-100 text-slate-400 group-hover:scale-105 group-hover:bg-blue-50 group-hover:text-blue-500">
+            <div className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center transition-all bg-blue-50/70 text-blue-500 border border-blue-100/30">
               <FileUp className="w-8 h-8" />
             </div>
             <p className="font-bold text-slate-700 text-lg mb-1">
               Drop files here or click to browse
             </p>
             <p className="text-xs text-slate-400 font-medium mb-5">
-              PDF, Word, Excel, or Images · Up to 20 MB per file
+              Any file type · Up to 20 MB per file
             </p>
             
             <div className="flex justify-center gap-2 flex-wrap">
-              <div className="inline-flex items-center rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-500 bg-white">
-                Single File Upload
+              <div className="inline-flex items-center rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-500 bg-white/80">
+                Single file
               </div>
-              <div className="inline-flex items-center rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-500 bg-white">
-                Multiple Queues
+              <div className="inline-flex items-center rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-500 bg-white/80">
+                Bulk upload
               </div>
-              <div className="inline-flex items-center rounded-full border border-transparent px-3 py-1 text-xs font-semibold bg-blue-100/80 text-blue-700">
-                Try 4+ files for Bulk Notification Flow
+              <div className="inline-flex items-center rounded-full border border-transparent px-3 py-1.5 text-xs font-semibold bg-blue-50 text-blue-600 border border-blue-100/50">
+                Try 4+ files to trigger notifications
               </div>
             </div>
           </div>
@@ -521,7 +522,7 @@ function App() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <span className="text-sm font-medium text-slate-700 truncate">{item.name}</span>
-                        <span className="text-xs text-muted-foreground shrink-0">{formatBytes(item.size)}</span>
+                        <span className="text-xs text-slate-400 font-medium shrink-0">{formatBytes(item.size)}</span>
                       </div>
                       
                       {item.status === 'uploading' ? (
@@ -558,10 +559,10 @@ function App() {
           {/* DOCUMENT LIBRARY */}
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
-              <h3 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+              <h3 className="text-sm font-extrabold text-slate-800 flex items-baseline gap-2">
                 Document Library
                 {documents.length > 0 && (
-                  <span className="px-2 py-0.5 text-[10px] font-black rounded-full bg-blue-100 text-blue-700">
+                  <span className="text-xs text-slate-400 font-normal">
                     {filteredDocs.length} {filteredDocs.length === 1 ? 'document' : 'documents'}
                   </span>
                 )}
@@ -603,14 +604,12 @@ function App() {
 
             {/* Documents Table list / Custom Empty state */}
             {filteredDocs.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-12 text-center bg-white border border-slate-200 rounded-2xl shadow-sm transition-all duration-300">
-                {/* Customillustrated empty tray outline icon */}
-                <div className="w-16 h-16 rounded-2xl mx-auto mb-3 flex items-center justify-center bg-slate-100/70 border border-slate-200/20 text-slate-300">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-10 h-10 text-slate-300 stroke-[1.2]">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 13.5h3.86a2.25 2.25 0 0 1 2.008 1.24l.885 1.77a2.25 2.25 0 0 0 2.007 1.24h1.98a2.25 2.25 0 0 0 2.007-1.24l.885-1.77a2.25 2.25 0 0 1 2.007-1.24h3.86m-18 0h18a2.25 2.25 0 0 1 2.25 2.25v4.5A2.25 2.25 0 0 1 19.5 21h-15a2.25 2.25 0 0 1-2.25-2.25v-4.5a2.25 2.25 0 0 1 2.25-2.25m-18 0V9A2.25 2.25 0 0 1 4.5 6.75h15A2.25 2.25 0 0 1 21.75 9v4.5" />
-                  </svg>
+              <div className="flex flex-col items-center justify-center p-12 py-16 text-center bg-white border border-slate-100 rounded-2xl shadow-sm transition-all duration-300">
+                {/* Custom illustrated empty tray outline icon */}
+                <div className="w-20 h-20 rounded-2xl mx-auto mb-4 flex items-center justify-center bg-slate-50 border border-slate-100/60 text-slate-350">
+                  <Inbox className="w-10 h-10 text-slate-300 stroke-[1.2]" />
                 </div>
-                <p className="font-semibold text-slate-500 text-sm mb-1">
+                <p className="font-semibold text-slate-600 text-sm mb-1">
                   {documents.length === 0 ? "No documents yet" : "No matching documents found"}
                 </p>
                 <p className="text-xs text-slate-400 font-medium leading-relaxed">
@@ -625,9 +624,9 @@ function App() {
                   <table className="w-full text-sm text-left border-collapse">
                     <thead>
                       <tr className="bg-slate-50/70 border-b border-slate-200 text-left">
-                        <th className="px-5 py-3.5 font-bold text-slate-500 text-[11px] uppercase tracking-wider">Name</th>
-                        <th className="px-5 py-3.5 font-bold text-slate-500 text-[11px] uppercase tracking-wider hidden sm:table-cell">Size</th>
-                        <th className="px-5 py-3.5 font-bold text-slate-500 text-[11px] uppercase tracking-wider hidden md:table-cell">Uploaded at</th>
+                        <th className="px-5 py-3.5 font-bold text-slate-500 text-[11px] uppercase tracking-wider">NAME</th>
+                        <th className="px-5 py-3.5 font-bold text-slate-500 text-[11px] uppercase tracking-wider hidden sm:table-cell">SIZE</th>
+                        <th className="px-5 py-3.5 font-bold text-slate-500 text-[11px] uppercase tracking-wider hidden md:table-cell">UPLOADED AT</th>
                         <th className="px-5 py-3.5 w-24"></th>
                       </tr>
                     </thead>
@@ -639,15 +638,10 @@ function App() {
                         >
                           <td className="px-5 py-3.5">
                             <div className="flex items-center gap-3">
-                              <div className={`w-8.5 h-8.5 rounded-lg flex items-center justify-center shrink-0 ${
-                                doc.type === 'PDF' ? 'bg-red-50 text-red-500' :
-                                ['XLS', 'XLSX'].includes(doc.type) ? 'bg-green-50 text-green-600' :
-                                ['DOC', 'DOCX'].includes(doc.type) ? 'bg-blue-50 text-blue-500' :
-                                'bg-slate-50 text-slate-500'
-                              }`}>
+                              <div className="w-8.5 h-8.5 rounded-lg flex items-center justify-center shrink-0 bg-blue-50/70 border border-blue-100/30 text-blue-500">
                                 <FileText className="w-4.5 h-4.5" />
                               </div>
-                              <span className="text-slate-800 font-bold block truncate max-w-[240px] sm:max-w-md">
+                              <span className="text-slate-700 font-medium block truncate max-w-[240px] sm:max-w-md">
                                 {doc.name}
                               </span>
                             </div>
@@ -662,14 +656,14 @@ function App() {
                             <div className="flex items-center justify-end gap-1.5">
                               <button 
                                 onClick={() => handleDownloadDoc(doc.id || doc._id, doc.name)}
-                                className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-800 transition-colors"
+                                className="p-1.5 hover:bg-blue-50 rounded-lg text-blue-400 hover:text-blue-500 transition-colors"
                                 title="Download"
                               >
                                 <Download className="w-4.5 h-4.5" />
                               </button>
                               <button 
                                 onClick={() => handleDeleteDoc(doc.id || doc._id, doc.name)}
-                                className="p-1.5 hover:bg-red-50 rounded-lg text-slate-400 hover:text-red-500 transition-colors"
+                                className="p-1.5 hover:bg-red-50 rounded-lg text-red-400 hover:text-red-500 transition-colors"
                                 title="Delete"
                               >
                                 <Trash2 className="w-4.5 h-4.5" />
