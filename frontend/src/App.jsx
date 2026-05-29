@@ -26,13 +26,13 @@ const formatBytes = (bytes, decimals = 1) => {
 };
 
 function App() {
-  const [documents, setDocuments] = useState([]); // Start empty library (2 no sample files)
+  const [documents, setDocuments] = useState([]); // Database document library
   const [uploadQueue, setUploadQueue] = useState([]);
   const [notifications, setNotifications] = useState([
     {
       id: 1,
       title: 'Welcome to SWS Document Hub',
-      desc: 'Secure client-side simulation dashboard. Uploaded files are processed client-side only — nothing is sent to a server.',
+      desc: 'Active MERN fullstack dashboard. Document uploads, lists, downloads, and deletes are fully synchronized with MongoDB and filesystem storage.',
       time: '12:00 PM',
       type: 'info',
       read: false
@@ -48,6 +48,30 @@ function App() {
 
   const fileInputRef = useRef(null);
   const dropdownRef = useRef(null);
+
+  // ==========================================
+  // BACKEND API CONNECTORS
+  // ==========================================
+
+  // 1. Fetch all documents from MongoDB on boot
+  const fetchDocuments = async () => {
+    try {
+      const response = await fetch('/api/documents');
+      if (response.ok) {
+        const data = await response.json();
+        setDocuments(data);
+      } else {
+        console.error('Failed to fetch documents from server.');
+      }
+    } catch (error) {
+      console.error('Network error fetching documents:', error);
+      addNotification('Connection Error', 'Could not retrieve documents from MongoDB. Please check that backend and database are online.', 'warning');
+    }
+  };
+
+  useEffect(() => {
+    fetchDocuments();
+  }, []);
 
   // Close notifications dropdown when clicking outside
   useEffect(() => {
@@ -99,7 +123,7 @@ function App() {
     triggerBellShake();
   };
 
-  // Handle standard file upload simulation (1 to 3 files)
+  // Handle standard file upload simulation using real XHR requests for progress tracking
   const simulateFileUpload = (filesArray) => {
     filesArray.forEach((fileObj) => {
       const queueId = 'q-' + Math.random().toString(36).substr(2, 9);
@@ -113,49 +137,47 @@ function App() {
 
       setUploadQueue(prev => [newQueueItem, ...prev]);
 
-      let currentProgress = 0;
-      const interval = setInterval(() => {
-        setUploadQueue(prev => {
-          const target = prev.find(item => item.id === queueId);
-          if (!target || target.status === 'cancelled') {
-            clearInterval(interval);
-            return prev;
-          }
+      const formData = new FormData();
+      formData.append('file', fileObj);
 
-          currentProgress += Math.floor(Math.random() * 12) + 6;
-          if (currentProgress >= 100) {
-            currentProgress = 100;
-            clearInterval(interval);
+      const xhr = new XMLHttpRequest();
 
-            // Add to library
-            const now = new Date();
-            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            
-            const newDoc = {
-              id: 'doc-' + Date.now() + Math.floor(Math.random() * 1000),
-              name: target.name,
-              size: target.size,
-              uploadedAt: timeStr,
-              type: target.name.split('.').pop().toUpperCase()
-            };
+      // Track active network progress
+      xhr.upload.addEventListener('progress', (e) => {
+        if (e.lengthComputable) {
+          const percentComplete = Math.round((e.loaded / e.total) * 100);
+          setUploadQueue(prev => prev.map(item => 
+            item.id === queueId ? { ...item, progress: percentComplete } : item
+          ));
+        }
+      });
 
-            setDocuments(docs => [newDoc, ...docs]);
-            addNotification('Upload Complete', `${target.name} has been successfully added to the library.`, 'success');
+      // Handle server response load complete
+      xhr.addEventListener('load', () => {
+        if (xhr.status === 200 || xhr.status === 201) {
+          setUploadQueue(prev => prev.map(item => 
+            item.id === queueId ? { ...item, progress: 100, status: 'completed' } : item
+          ));
+          fetchDocuments(); // Reload database library
+          addNotification('Upload Complete', `${fileObj.name} successfully imported to MongoDB.`, 'success');
+        } else {
+          setUploadQueue(prev => prev.map(item => 
+            item.id === queueId ? { ...item, status: 'error' } : item
+          ));
+          addNotification('Upload Error', `Server rejected upload for ${fileObj.name}.`, 'warning');
+        }
+      });
 
-            return prev.map(item => 
-              item.id === queueId 
-                ? { ...item, progress: 100, status: 'completed' } 
-                : item
-            );
-          } else {
-            return prev.map(item => 
-              item.id === queueId 
-                ? { ...item, progress: currentProgress } 
-                : item
-            );
-          }
-        });
-      }, 300);
+      // Handle network exceptions
+      xhr.addEventListener('error', () => {
+        setUploadQueue(prev => prev.map(item => 
+          item.id === queueId ? { ...item, status: 'error' } : item
+        ));
+        addNotification('Network Failure', `Connection lost during upload of ${fileObj.name}.`, 'warning');
+      });
+
+      xhr.open('POST', '/api/documents');
+      xhr.send(formData);
     });
   };
 
@@ -234,10 +256,28 @@ function App() {
     addNotification('Queue Cleared', 'All items removed from the upload queue.', 'info');
   };
 
-  // Library actions
-  const handleDeleteDoc = (id, name) => {
-    setDocuments(prev => prev.filter(doc => doc.id !== id));
-    addNotification('Document Deleted', `"${name}" was deleted from your library.`, 'warning');
+  // Library Action: Delete Document from filesystem + Database
+  const handleDeleteDoc = async (id, name) => {
+    try {
+      const response = await fetch(`/api/documents/${id}`, {
+        method: 'DELETE'
+      });
+      if (response.ok) {
+        setDocuments(prev => prev.filter(doc => doc.id !== id));
+        addNotification('Document Deleted', `"${name}" was deleted from your library.`, 'warning');
+      } else {
+        addNotification('Delete Error', `Failed to delete "${name}" from server.`, 'warning');
+      }
+    } catch (error) {
+      console.error('Error deleting document:', error);
+      addNotification('Connection Error', `Could not connect to database to delete "${name}".`, 'warning');
+    }
+  };
+
+  // Library Action: Trigger Direct File Stream Download
+  const handleDownloadDoc = (id, name) => {
+    addNotification('Download Initiated', `Downloading ${name}...`, 'success');
+    window.open(`/api/documents/${id}/download`, '_blank');
   };
 
   const unreadNotifCount = notifications.filter(n => !n.read).length;
@@ -529,71 +569,67 @@ function App() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
               <h3 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
                 Document Library
-                <span className="px-2 py-0.5 text-[10px] font-black rounded-full bg-blue-100 text-blue-700">
-                  {filteredDocs.length} {filteredDocs.length === 1 ? 'document' : 'documents'}
-                </span>
+                {documents.length > 0 && (
+                  <span className="px-2 py-0.5 text-[10px] font-black rounded-full bg-blue-100 text-blue-700">
+                    {filteredDocs.length} {filteredDocs.length === 1 ? 'document' : 'documents'}
+                  </span>
+                )}
               </h3>
 
-              {/* Library search and type selectors */}
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative">
-                  <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
-                  <input 
-                    type="text" 
-                    placeholder="Search documents..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9 pr-4 py-1.5 w-48 sm:w-60 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all duration-200"
-                  />
+              {/* Library search and type selectors (only visible if we actually have documents) */}
+              {documents.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+                    <input 
+                      type="text" 
+                      placeholder="Search documents..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-9 pr-4 py-1.5 w-48 sm:w-60 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all duration-200"
+                    />
+                  </div>
+                  
+                  {/* Type Filter Select */}
+                  <div className="relative flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-1.5">
+                    <Filter className="w-3 h-3 text-slate-400" />
+                    <select
+                      value={selectedType}
+                      onChange={(e) => setSelectedType(e.target.value)}
+                      className="text-xs font-bold text-slate-600 bg-transparent focus:outline-none cursor-pointer pr-1"
+                    >
+                      <option value="all">All types</option>
+                      <option value="pdf">PDFs</option>
+                      <option value="docx">Word</option>
+                      <option value="xlsx">Sheets</option>
+                      <option value="image">Images</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
                 </div>
-                
-                {/* Type Filter Select */}
-                <div className="relative flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-1.5">
-                  <Filter className="w-3 h-3 text-slate-400" />
-                  <select
-                    value={selectedType}
-                    onChange={(e) => setSelectedType(e.target.value)}
-                    className="text-xs font-bold text-slate-600 bg-transparent focus:outline-none cursor-pointer pr-1"
-                  >
-                    <option value="all">All types</option>
-                    <option value="pdf">PDFs</option>
-                    <option value="docx">Word</option>
-                    <option value="xlsx">Sheets</option>
-                    <option value="image">Images</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-              </div>
+              )}
             </div>
 
-            {/* Documents Table list */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm transition-all duration-300">
-              {filteredDocs.length === 0 ? (
-                <div className="p-16 text-center text-slate-400 flex flex-col items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-300 border border-slate-100">
-                    <FileText className="w-7 h-7 stroke-1" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-slate-700 text-sm mb-1">
-                      {documents.length === 0 ? "No documents uploaded yet" : "No matching documents found"}
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      {documents.length === 0 
-                        ? "Upload PDF, Excel, Word, or Image documents to manage them client-side." 
-                        : "Try adjusting your search filters to find what you need."}
-                    </p>
-                  </div>
-                  {documents.length === 0 && (
-                    <button 
-                      onClick={() => fileInputRef.current?.click()}
-                      className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all rounded-xl shadow-md shadow-blue-500/10 cursor-pointer"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      Upload Document
-                    </button>
-                  )}
+            {/* Documents Table list / Custom Empty state */}
+            {filteredDocs.length === 0 ? (
+              <div className="flex flex-col items-center justify-center p-12 text-center bg-white border border-slate-200 rounded-2xl shadow-sm transition-all duration-300">
+                {/* Customillustrated empty tray outline icon */}
+                <div className="w-16 h-16 rounded-2xl mx-auto mb-3 flex items-center justify-center bg-slate-100/70 border border-slate-200/20 text-slate-300">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-10 h-10 text-slate-300 stroke-[1.2]">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 13.5h3.86a2.25 2.25 0 0 1 2.008 1.24l.885 1.77a2.25 2.25 0 0 0 2.007 1.24h1.98a2.25 2.25 0 0 0 2.007-1.24l.885-1.77a2.25 2.25 0 0 1 2.007-1.24h3.86m-18 0h18a2.25 2.25 0 0 1 2.25 2.25v4.5A2.25 2.25 0 0 1 19.5 21h-15a2.25 2.25 0 0 1-2.25-2.25v-4.5a2.25 2.25 0 0 1 2.25-2.25m-18 0V9A2.25 2.25 0 0 1 4.5 6.75h15A2.25 2.25 0 0 1 21.75 9v4.5" />
+                  </svg>
                 </div>
-              ) : (
+                <p className="font-semibold text-slate-500 text-sm mb-1">
+                  {documents.length === 0 ? "No documents yet" : "No matching documents found"}
+                </p>
+                <p className="text-xs text-slate-400 font-medium leading-relaxed">
+                  {documents.length === 0 
+                    ? "Upload files above — they'll appear here once complete" 
+                    : "Try adjusting your search criteria or reset filters."}
+                </p>
+              </div>
+            ) : (
+              <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm transition-all duration-300">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left border-collapse">
                     <thead>
@@ -607,7 +643,7 @@ function App() {
                     <tbody>
                       {filteredDocs.map((doc) => (
                         <tr 
-                          key={doc.id} 
+                          key={doc.id || doc._id} 
                           className="border-b border-slate-100 last:border-0 hover:bg-slate-50/50 transition-colors"
                         >
                           <td className="px-5 py-3.5">
@@ -634,14 +670,14 @@ function App() {
                           <td className="px-5 py-3.5">
                             <div className="flex items-center justify-end gap-1.5">
                               <button 
-                                onClick={() => addNotification('Download Initiated', `Downloading ${doc.name}...`, 'success')}
+                                onClick={() => handleDownloadDoc(doc.id || doc._id, doc.name)}
                                 className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-800 transition-colors"
                                 title="Download"
                               >
                                 <Download className="w-4.5 h-4.5" />
                               </button>
                               <button 
-                                onClick={() => handleDeleteDoc(doc.id, doc.name)}
+                                onClick={() => handleDeleteDoc(doc.id || doc._id, doc.name)}
                                 className="p-1.5 hover:bg-red-50 rounded-lg text-slate-400 hover:text-red-500 transition-colors"
                                 title="Delete"
                               >
@@ -654,8 +690,8 @@ function App() {
                     </tbody>
                   </table>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
         </div>
