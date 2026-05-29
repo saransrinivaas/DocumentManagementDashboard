@@ -41,7 +41,7 @@ function App() {
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState('all');
-  const [showBanner, setShowBanner] = useState(true);
+  const [showBanner, setShowBanner] = useState(false);
 
   // Bulk Upload states
   const [bulkUpload, setBulkUpload] = useState(null); // { total: 0, active: false }
@@ -417,22 +417,6 @@ function App() {
       <main className="flex-1 max-w-5xl mx-auto w-full px-6 py-8">
         <div className="space-y-8 animate-fade-in">
           
-          {/* Dismissible Alert Banner */}
-          {showBanner && (
-            <div className="flex items-start gap-3 text-sm text-blue-700 bg-blue-50/70 border border-blue-100 rounded-2xl px-5 py-4 shadow-sm relative transition-all duration-300">
-              <Info className="w-5 h-5 shrink-0 mt-0.5 text-blue-600" />
-              <div className="pr-6 leading-relaxed">
-                <strong className="font-bold">Simulated Client-Side Engine</strong> — Upload <strong>1–3 files</strong> to monitor individual, per-file loaders and progress bars. Upload <strong>4 or more files</strong> simultaneously to inspect the consolidated bulk status notification logs.
-              </div>
-              <button 
-                onClick={() => setShowBanner(false)}
-                className="absolute top-3.5 right-4 p-1 hover:bg-blue-100 rounded-lg text-blue-500 transition-colors"
-                aria-label="Dismiss alert"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
 
           {/* DRAG & DROP AREA */}
           <div 

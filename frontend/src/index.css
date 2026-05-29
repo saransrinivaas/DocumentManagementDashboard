@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+html {
+  font-size: 18px; /* Upscales all margins, paddings, text sizes, and grids globally by 12.5%! */
+}
+
+@media (min-width: 1280px) {
+  html {
+    font-size: 19px; /* Upscales further on large displays! */
+  }
+}
+
 @layer base {
   body {
     font-family: 'Livvic', system-ui, -apple-system, sans-serif;
