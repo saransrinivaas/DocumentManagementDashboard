@@ -1,20 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  ArrowLeft, 
-  FileUp, 
-  Bell, 
-  Upload, 
-  Info, 
-  Check, 
-  X, 
-  FileText, 
-  Download, 
-  Trash2, 
-  Search, 
-  Filter, 
-  Clock,
-  Inbox 
-} from 'lucide-react';
+import Header from './components/Header';
+import UploadZone from './components/UploadZone';
+import UploadQueue from './components/UploadQueue';
+import DocumentLibrary from './components/DocumentLibrary';
 
 // Utility function to format file sizes
 const formatBytes = (bytes, decimals = 1) => {
@@ -319,96 +307,16 @@ function App() {
     <div className="min-h-screen bg-slate-50 flex flex-col font-['Livvic'] text-slate-700 selection:bg-blue-100 selection:text-blue-800">
       
       {/* 1. STICKY HEADER */}
-      <header className="sticky top-0 z-50 bg-white border-b border-slate-200/80 shadow-sm transition-all duration-300">
-        <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {/* Back Button */}
-            <a 
-              className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900 transition-colors font-medium cursor-pointer"
-              href="/"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back
-            </a>
-            <div className="w-px h-5 bg-slate-200" />
-            
-            {/* Logo and Title */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-md shadow-blue-500/20 transform hover:scale-105 transition-transform duration-200">
-                <FileUp className="w-4 h-4 text-white" />
-              </div>
-              <span className="font-extrabold text-slate-800 tracking-tight text-base sm:text-lg">
-                SWS AI Document Hub
-              </span>
-              <div className="items-center rounded-full border px-2.5 py-0.5 font-bold transition-colors border-transparent bg-blue-100/70 text-blue-700 text-[10px] tracking-wider hidden sm:inline-flex">
-                LIVE DEMO
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive Notifications Bell */}
-          <div className="relative" ref={dropdownRef}>
-            <button 
-              className={`relative p-2.5 rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-all duration-200 ${shakeBell ? 'animate-bounce' : ''}`}
-              aria-label="Notifications"
-              onClick={() => {
-                setShowNotifDropdown(!showNotifDropdown);
-                markNotifsAsRead();
-              }}
-              id="notifications-bell-btn"
-            >
-              <Bell className="w-5 h-5" />
-              {unreadNotifCount > 0 && (
-                <span className="absolute top-1 right-1 min-w-[18px] h-4.5 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center px-1 leading-none shadow-sm shadow-red-500/30 transform scale-100 animate-pulse">
-                  {unreadNotifCount}
-                </span>
-              )}
-            </button>
-
-            {/* Notification dropdown logs */}
-            {showNotifDropdown && (
-              <div className="absolute right-0 mt-3 w-80 sm:w-96 bg-white border border-slate-200/90 rounded-2xl shadow-xl z-50 overflow-hidden transform origin-top-right transition-all duration-300">
-                <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                  <h4 className="font-bold text-slate-800 text-sm">Activity Logs</h4>
-                  {notifications.length > 0 && (
-                    <button 
-                      onClick={clearNotifs}
-                      className="text-[11px] text-slate-400 hover:text-red-500 font-bold transition-colors uppercase tracking-wider"
-                    >
-                      Clear Log
-                    </button>
-                  )}
-                </div>
-                <div className="max-h-[300px] overflow-y-auto divide-y divide-slate-100">
-                  {notifications.length === 0 ? (
-                    <div className="p-8 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
-                      <Clock className="w-8 h-8 text-slate-300 stroke-1" />
-                      <span>No activities registered yet.</span>
-                    </div>
-                  ) : (
-                    notifications.map((notif) => (
-                      <div key={notif.id} className="p-4 hover:bg-slate-50/40 transition-colors flex gap-3">
-                        <div className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${
-                          notif.type === 'success' ? 'bg-green-500' :
-                          notif.type === 'warning' ? 'bg-orange-500' :
-                          'bg-blue-500'
-                        }`} />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2 mb-0.5">
-                            <span className="font-semibold text-slate-800 text-xs truncate">{notif.title}</span>
-                            <span className="text-[10px] text-slate-400 font-bold">{notif.time}</span>
-                          </div>
-                          <p className="text-slate-500 text-xs leading-relaxed">{notif.desc}</p>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      <Header 
+        shakeBell={shakeBell}
+        unreadNotifCount={unreadNotifCount}
+        showNotifDropdown={showNotifDropdown}
+        setShowNotifDropdown={setShowNotifDropdown}
+        notifications={notifications}
+        clearNotifs={clearNotifs}
+        markNotifsAsRead={markNotifsAsRead}
+        dropdownRef={dropdownRef}
+      />
 
       {/* Special Bulk Upload Notification Banner */}
       {bulkUpload && bulkUpload.active && (
@@ -425,260 +333,37 @@ function App() {
       <main className="flex-1 max-w-5xl mx-auto w-full px-6 py-8">
         <div className="space-y-8 animate-fade-in">
           
-
           {/* DRAG & DROP AREA */}
-          <div 
-            className={`border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer select-none transition-all duration-200 ${
-              dragActive 
-                ? 'border-blue-500 bg-blue-50/40 shadow-inner' 
-                : 'border-slate-200 hover:border-blue-400 hover:bg-blue-50/10'
-            }`}
-            onDragEnter={handleDrag}
-            onDragOver={handleDrag}
-            onDragLeave={handleDrag}
-            onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            id="drag-drop-zone"
-          >
-            <input 
-              ref={fileInputRef}
-              multiple 
-              className="hidden" 
-              type="file" 
-              onChange={(e) => handleFiles(e.target.files)}
-            />
-            
-            <div className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center transition-all bg-blue-50/70 text-blue-500 border border-blue-100/30">
-              <FileUp className="w-8 h-8" />
-            </div>
-            <p className="font-bold text-slate-700 text-lg mb-1">
-              Drop files here or click to browse
-            </p>
-            <p className="text-xs text-slate-400 font-medium mb-5">
-              Any file type · Up to 20 MB per file
-            </p>
-            
-            <div className="flex justify-center gap-2 flex-wrap">
-              <div className="inline-flex items-center rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-500 bg-white/80">
-                Single file
-              </div>
-              <div className="inline-flex items-center rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-500 bg-white/80">
-                Bulk upload
-              </div>
-              <div className="inline-flex items-center rounded-full border border-transparent px-3 py-1.5 text-xs font-semibold bg-blue-50 text-blue-600 border border-blue-100/50">
-                Try 4+ files to trigger notifications
-              </div>
-            </div>
-          </div>
+          <UploadZone 
+            dragActive={dragActive}
+            handleDrag={handleDrag}
+            handleDrop={handleDrop}
+            fileInputRef={fileInputRef}
+            handleFiles={handleFiles}
+          />
 
           {/* UPLOAD QUEUE */}
           {uploadQueue.length > 0 && (
-            <div className="space-y-3 animate-fade-in">
-              <div className="flex items-center justify-between px-1">
-                <h3 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-                  Upload Queue
-                  <span className="px-2 py-0.5 text-[10px] font-black rounded-full bg-slate-200 text-slate-600">
-                    {uploadQueue.filter(q => q.status === 'uploading').length} active
-                  </span>
-                </h3>
-                <button 
-                  onClick={clearQueue}
-                  className="text-xs text-slate-400 hover:text-red-500 font-bold transition-colors cursor-pointer"
-                >
-                  Clear all
-                </button>
-              </div>
-              
-              <div className="space-y-2">
-                {uploadQueue.map((item) => (
-                  <div 
-                    key={item.id} 
-                    className={`flex items-center gap-3 p-3.5 rounded-xl border transition-colors ${
-                      item.status === 'completed' 
-                        ? 'bg-green-50 border-green-200' 
-                        : 'bg-white border-slate-200 shadow-sm'
-                    }`}
-                  >
-                    {/* Status Icon */}
-                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                      item.status === 'completed' ? 'bg-green-100' : 'bg-slate-100'
-                    }`}>
-                      {item.status === 'completed' ? (
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" className="lucide lucide-circle-check-big w-4 h-4 text-green-600" aria-hidden="true">
-                          <path d="M21.801 10A10 10 0 1 1 17 3.335"></path>
-                          <path d="m9 11 3 3L22 4"></path>
-                        </svg>
-                      ) : (
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" className="lucide lucide-file-up w-4 h-4 text-slate-400" aria-hidden="true">
-                          <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path>
-                          <path d="M14 2v5a1 1 0 0 0 1 1h5"></path>
-                          <path d="M12 12v6"></path>
-                          <path d="m15 15-3-3-3 3"></path>
-                        </svg>
-                      )}
-                    </div>
-
-                    {/* File Details & Progress bar */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="text-sm font-medium text-slate-700 truncate">{item.name}</span>
-                        <span className="text-xs text-slate-400 font-medium shrink-0">{formatBytes(item.size)}</span>
-                      </div>
-                      
-                      {item.status === 'uploading' ? (
-                        <div className="flex items-center gap-3">
-                          <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div 
-                              className="h-full bg-blue-600 rounded-full transition-all duration-300 ease-out" 
-                              style={{ width: `${item.progress}%` }} 
-                            />
-                          </div>
-                          <span className="text-xs font-bold text-blue-600 shrink-0">{item.progress}%</span>
-                        </div>
-                      ) : item.status === 'completed' ? (
-                        <p className="text-xs font-medium text-green-600">Upload complete</p>
-                      ) : (
-                        <p className="text-xs font-medium text-slate-400">Upload cancelled</p>
-                      )}
-                    </div>
-
-                    {/* Cancel/Remove Action */}
-                    <button 
-                      onClick={() => cancelQueueItem(item.id)}
-                      className="p-1 hover:bg-slate-100 rounded-lg transition-colors shrink-0 text-slate-400"
-                      title="Remove"
-                    >
-                      <X className="w-3.5 h-3.5 text-slate-400" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <UploadQueue 
+              uploadQueue={uploadQueue}
+              clearQueue={clearQueue}
+              cancelQueueItem={cancelQueueItem}
+              formatBytes={formatBytes}
+            />
           )}
 
           {/* DOCUMENT LIBRARY */}
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
-              <h3 className="text-sm font-extrabold text-slate-800 flex items-baseline gap-2">
-                Document Library
-                {documents.length > 0 && (
-                  <span className="text-xs text-slate-400 font-normal">
-                    {filteredDocs.length} {filteredDocs.length === 1 ? 'document' : 'documents'}
-                  </span>
-                )}
-              </h3>
-
-              {/* Library search and type selectors (only visible if we actually have documents) */}
-              {documents.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
-                    <input 
-                      type="text" 
-                      placeholder="Search documents..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-9 pr-4 py-1.5 w-48 sm:w-60 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all duration-200"
-                    />
-                  </div>
-                  
-                  {/* Type Filter Select */}
-                  <div className="relative flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-1.5">
-                    <Filter className="w-3 h-3 text-slate-400" />
-                    <select
-                      value={selectedType}
-                      onChange={(e) => setSelectedType(e.target.value)}
-                      className="text-xs font-bold text-slate-600 bg-transparent focus:outline-none cursor-pointer pr-1"
-                    >
-                      <option value="all">All types</option>
-                      <option value="pdf">PDFs</option>
-                      <option value="docx">Word</option>
-                      <option value="xlsx">Sheets</option>
-                      <option value="image">Images</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Documents Table list / Custom Empty state */}
-            {filteredDocs.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-12 py-16 text-center bg-white border border-slate-100 rounded-2xl shadow-sm transition-all duration-300">
-                {/* Custom illustrated empty tray outline icon */}
-                <div className="w-20 h-20 rounded-2xl mx-auto mb-4 flex items-center justify-center bg-slate-50 border border-slate-100/60 text-slate-350">
-                  <Inbox className="w-10 h-10 text-slate-300 stroke-[1.2]" />
-                </div>
-                <p className="font-semibold text-slate-600 text-sm mb-1">
-                  {documents.length === 0 ? "No documents yet" : "No matching documents found"}
-                </p>
-                <p className="text-xs text-slate-400 font-medium leading-relaxed">
-                  {documents.length === 0 
-                    ? "Upload files above — they'll appear here once complete" 
-                    : "Try adjusting your search criteria or reset filters."}
-                </p>
-              </div>
-            ) : (
-              <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm transition-all duration-300">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-left border-collapse">
-                    <thead>
-                      <tr className="bg-slate-50/70 border-b border-slate-200 text-left">
-                        <th className="px-5 py-3.5 font-bold text-slate-500 text-[11px] uppercase tracking-wider">NAME</th>
-                        <th className="px-5 py-3.5 font-bold text-slate-500 text-[11px] uppercase tracking-wider hidden sm:table-cell">SIZE</th>
-                        <th className="px-5 py-3.5 font-bold text-slate-500 text-[11px] uppercase tracking-wider hidden md:table-cell">UPLOADED AT</th>
-                        <th className="px-5 py-3.5 w-24"></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredDocs.map((doc) => (
-                        <tr 
-                          key={doc.id || doc._id} 
-                          className="border-b border-slate-100 last:border-0 hover:bg-slate-50/50 transition-colors"
-                        >
-                          <td className="px-5 py-3.5">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8.5 h-8.5 rounded-lg flex items-center justify-center shrink-0 bg-blue-50/70 border border-blue-100/30 text-blue-500">
-                                <FileText className="w-4.5 h-4.5" />
-                              </div>
-                              <span className="text-slate-700 font-medium block truncate max-w-[240px] sm:max-w-md">
-                                {doc.name}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-5 py-3.5 text-slate-500 font-medium hidden sm:table-cell">
-                            {formatBytes(doc.size)}
-                          </td>
-                          <td className="px-5 py-3.5 text-slate-400 font-medium hidden md:table-cell">
-                            {doc.uploadedAt}
-                          </td>
-                          <td className="px-5 py-3.5">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button 
-                                onClick={() => handleDownloadDoc(doc.id || doc._id, doc.name)}
-                                className="p-1.5 hover:bg-blue-50 rounded-lg text-blue-400 hover:text-blue-500 transition-colors"
-                                title="Download"
-                              >
-                                <Download className="w-4.5 h-4.5" />
-                              </button>
-                              <button 
-                                onClick={() => handleDeleteDoc(doc.id || doc._id, doc.name)}
-                                className="p-1.5 hover:bg-red-50 rounded-lg text-red-400 hover:text-red-500 transition-colors"
-                                title="Delete"
-                              >
-                                <Trash2 className="w-4.5 h-4.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </div>
-
+          <DocumentLibrary 
+            documents={documents}
+            filteredDocs={filteredDocs}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            selectedType={selectedType}
+            setSelectedType={setSelectedType}
+            handleDownloadDoc={handleDownloadDoc}
+            handleDeleteDoc={handleDeleteDoc}
+            formatBytes={formatBytes}
+          />
         </div>
       </main>
 
