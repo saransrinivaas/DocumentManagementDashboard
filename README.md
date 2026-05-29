@@ -89,3 +89,44 @@ To build highly optimized, minified production assets inside `frontend/dist/`:
 ```bash
 npm run build
 ```
+
+---
+
+## 🧪 Automated Testing
+
+Both the backend and frontend are configured with robust, high-performance unit and integration testing suites to verify API behavior and component properties.
+
+### 1. Backend Integration Tests
+The backend uses Node's high-performance **native test runner** (`node:test`) to test server endpoints and edge cases with zero external package overhead.
+
+* **What is tested**:
+  * Health check endpoints (`GET /api/health` response verification)
+  * File catalog index retrieves (`GET /api/documents` array payloads)
+  * Empty file upload rejections (`POST /api/documents` returns `400 Bad Request`)
+  * Non-existent Mongo ID download edge cases (`GET /api/documents/:id/download` returns `404 Not Found`)
+  * Non-existent ID deletion edge cases (`DELETE /api/documents/:id` returns `404 Not Found`)
+* **How to run**:
+  1. Open a terminal and navigate to the `backend` folder:
+     ```bash
+     cd backend
+     ```
+  2. Run the test script (make sure the backend server `npm run dev` is active):
+     ```bash
+     npm run test
+     ```
+
+### 2. Frontend Component Tests
+The frontend uses **Vitest** to run unit and property specification tests on visual components.
+
+* **What is tested**:
+  * `<UploadZone />` structural rendering, callback binders, and mockup badge configurations.
+  * `<Header />` layout parameters, sticky styles, and notification dropdown rendering.
+* **How to run**:
+  1. Open a terminal and navigate to the `frontend` folder:
+     ```bash
+     cd frontend
+     ```
+  2. Run the test script:
+     ```bash
+     npm run test
+     ```
